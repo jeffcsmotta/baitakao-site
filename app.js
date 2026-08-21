@@ -1217,6 +1217,7 @@ function sendWhatsAppOrder() {
 
     const subtotal = cart.reduce((sum, i) => sum + (i.unitPrice * i.qty), 0);
     const fee = deliveryType === 'delivery' ? 5.00 : 0.00;
+    const total = subtotal + fee;
 
     let msg = `${deliveryType === 'delivery' ? 'Entrega em domicílio' : 'Retirada no balcão'}
 
@@ -1224,38 +1225,48 @@ function sendWhatsAppOrder() {
 
     cart.forEach(item => {
         const itemSum = item.unitPrice * item.qty;
-        const details = [];
-        if (item.sizeName && item.sizeName !== 'Padrão' && item.sizeName !== 'Tradicional') {
-            details.push(item.sizeName);
-        }
+        const size = (item.sizeName && item.sizeName !== 'Padrão' && item.sizeName !== 'Tradicional') ? ` · ${item.sizeName}` : '';
+
+        msg += `*${item.qty}x* ${item.name}${size}
+`;
+
         if (item.combos && item.combos.length > 0) {
-            details.push(`Combo: ${item.combos.map(c => c.name).join(', ')}`);
+            item.combos.forEach(c => {
+                msg += `+ Combo: ${c.name}
+`;
+            });
         }
         if (item.adicionais && item.adicionais.length > 0) {
-            details.push(`Adicionais: ${item.adicionais.map(a => a.name).join(', ')}`);
+            item.adicionais.forEach(a => {
+                msg += `+ ${a.name}
+`;
+            });
         }
         if (item.molhos && item.molhos.length > 0) {
-            details.push(`Molhos: ${item.molhos.map(m => `${m.qty}x ${m.name}`).join(', ')}`);
+            item.molhos.forEach(m => {
+                msg += `+ Molho: ${m.qty > 1 ? `${m.qty}x ` : ''}${m.name}
+`;
+            });
         }
-        const detailSuffix = details.length > 0 ? ` · ${details.join(' · ')}` : '';
-
-        msg += `*${item.qty}x* ${item.name}${detailSuffix}
-`;
-        msg += `R$ ${itemSum.toFixed(2).replace('.', ',')}
-`;
         if (item.obs) {
             msg += `_Obs: ${item.obs}_
 `;
         }
-        msg += `
+
+        msg += `*R$ ${itemSum.toFixed(2).replace('.', ',')}*
+
 `;
     });
 
     msg += `*Itens: R$ ${subtotal.toFixed(2).replace('.', ',')}*
 `;
     if (deliveryType === 'delivery') {
-        msg += fee > 0 ? `Entrega: R$ ${fee.toFixed(2).replace('.', ',')}
-` : `Entrega a combinar
+        msg += `Entrega: R$ ${fee.toFixed(2).replace('.', ',')}
+`;
+        msg += `*Total: R$ ${total.toFixed(2).replace('.', ',')}*
+`;
+    } else {
+        msg += `*Total: R$ ${subtotal.toFixed(2).replace('.', ',')}*
 `;
     }
     msg += `

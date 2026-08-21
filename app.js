@@ -1217,76 +1217,73 @@ function sendWhatsAppOrder() {
 
     const subtotal = cart.reduce((sum, i) => sum + (i.unitPrice * i.qty), 0);
     const fee = deliveryType === 'delivery' ? 5.00 : 0.00;
-    const total = subtotal + fee;
 
-    let msg = `🍔 *NOVO PEDIDO - BAITAKÃO LANCHES*\n`;
-    msg += `------------------------------------\n`;
-    msg += `📦 *Tipo:* ${deliveryType === 'delivery' ? '🛵 Tele-Entrega (Caxias do Sul)' : '🛍️ Retirada no Balcão (R. Sinimbu, 175)'}\n`;
-    if (name) msg += `👤 *Cliente:* ${name}\n`;
-    if (deliveryType === 'delivery' && address) {
-        msg += `🏠 *Endereço:* ${address}\n`;
-    }
-    msg += `\n*🛒 ITENS DO PEDIDO:*\n`;
+    let msg = `${deliveryType === 'delivery' ? 'Entrega em domicílio' : 'Retirada no balcão'}
 
-    cart.forEach((item, idx) => {
+`;
+
+    cart.forEach(item => {
         const itemSum = item.unitPrice * item.qty;
-        msg += `${idx + 1}. *${item.qty}x ${item.name}* (${item.sizeName})\n`;
+        const details = [];
+        if (item.sizeName && item.sizeName !== 'Padrão' && item.sizeName !== 'Tradicional') {
+            details.push(item.sizeName);
+        }
         if (item.combos && item.combos.length > 0) {
-            msg += `   ├ 🎁 *Combo:* ${item.combos.map(c => c.name).join(', ')}\n`;
+            details.push(`Combo: ${item.combos.map(c => c.name).join(', ')}`);
         }
         if (item.adicionais && item.adicionais.length > 0) {
-            msg += `   ├ 🥓 *Adicionais:* ${item.adicionais.map(a => a.name).join(', ')}\n`;
+            details.push(`Adicionais: ${item.adicionais.map(a => a.name).join(', ')}`);
         }
         if (item.molhos && item.molhos.length > 0) {
-            msg += `   ├ 🥣 *Molhos:* ${item.molhos.map(m => `${m.qty}x ${m.name}`).join(', ')}\n`;
+            details.push(`Molhos: ${item.molhos.map(m => `${m.qty}x ${m.name}`).join(', ')}`);
         }
+        const detailSuffix = details.length > 0 ? ` · ${details.join(' · ')}` : '';
+
+        msg += `*${item.qty}x* ${item.name}${detailSuffix}
+`;
+        msg += `R$ ${itemSum.toFixed(2).replace('.', ',')}
+`;
         if (item.obs) {
-            msg += `   ├ 📝 *Obs:* ${item.obs}\n`;
+            msg += `_Obs: ${item.obs}_
+`;
         }
-        msg += `   └ *Subtotal:* R$ ${itemSum.toFixed(2).replace('.', ',')}\n\n`;
+        msg += `
+`;
     });
 
-    msg += `------------------------------------\n`;
-    msg += `💰 *Subtotal:* R$ ${subtotal.toFixed(2).replace('.', ',')}\n`;
-    msg += `🛵 *Taxa de Entrega:* ${deliveryType === 'delivery' ? 'R$ 5,00' : 'Grátis (Balcão)'}\n`;
-    msg += `💰 *TOTAL FINAL:* R$ ${total.toFixed(2).replace('.', ',')}\n\n`;
+    msg += `*Itens: R$ ${subtotal.toFixed(2).replace('.', ',')}*
+`;
+    if (deliveryType === 'delivery') {
+        msg += fee > 0 ? `Entrega: R$ ${fee.toFixed(2).replace('.', ',')}
+` : `Entrega a combinar
+`;
+    }
+    msg += `
+`;
 
-    msg += `💳 *FORMA DE PAGAMENTO:*\n`;
-    if (selectedPayment === 'Pix') {
-        msg += `⚡ *Pix (Chave / QR Code enviado na confirmação)*\n`;
-    } else if (selectedPayment.toLowerCase().includes('dinheiro')) {
-        msg += `💵 *Dinheiro* ${cashChange ? `(Troco para R$ ${cashChange})` : '(Sem troco)'}\n`;
-    } else {
-        msg += `💳 *Cartão de Crédito/Débito (Levar maquininha)*\n`;
+    if (name) msg += `*${name}*
+`;
+    if (deliveryType === 'delivery' && address) {
+        msg += `${address}
+`;
     }
 
-    msg += `------------------------------------\n`;
-    msg += `⏱️ *Aguardando confirmação do atendente em poucos minutos.*\n`;
-    msg += `------------------------------------\n`;
-    msg += `_Pedido enviado pelo Site Oficial BaitaKão_`;
+    if (selectedPayment === 'Pix' || selectedPayment.toLowerCase().includes('pix')) {
+        msg += `Pagamento em Pix — combinamos a chave por aqui
+`;
+    } else if (selectedPayment.toLowerCase().includes('dinheiro')) {
+        msg += `Pagamento em dinheiro — ${cashChange ? `troco para R$ ${cashChange}` : 'sem troco'}
+`;
+    } else {
+        msg += `Pagamento no cartão — favor levar a maquininha
+`;
+    }
+
+    msg += `
+_Enviado pelo site do BaitaKão_`;
 
     const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');
 }
-
-// Toast Notification
-function showToast(message) {
-    const existing = document.querySelector('.toast-container');
-    if (existing) existing.remove();
-
-    const container = document.createElement('div');
-    container.className = 'toast-container';
-    container.innerHTML = `<div class="toast-box">${message}</div>`;
-    document.body.appendChild(container);
-
-    setTimeout(() => {
-        container.remove();
-    }, 3200);
-}
-
-// Make functions globally available
-window.openCart = openCart;
-window.closeCart = closeCart;
-window.changeCartQty = changeCartQty;
 window.sendWhatsAppOrder = sendWhatsAppOrder;
 window.showToast = showToast;

@@ -1219,7 +1219,9 @@ function sendWhatsAppOrder() {
     const fee = deliveryType === 'delivery' ? 5.00 : 0.00;
     const total = subtotal + fee;
 
-    let msg = `${deliveryType === 'delivery' ? 'Entrega em domicílio' : 'Retirada no balcão'}
+    let msg = `_pedido via site by Onira.fly_
+
+${deliveryType === 'delivery' ? 'Solicitação de Tele-Entrega' : 'Solicitação de Retirada no balcão'}
 
 `;
 
